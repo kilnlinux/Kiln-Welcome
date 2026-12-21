@@ -4,13 +4,14 @@
 
 **The first window you see on [Kiln Linux](https://github.com/kilnlinux/Kiln-Linux).**
 
-A small Qt 6 app that opens at login and points you to the few things worth doing
-first: install Kiln, add software, update, check your displays, pick a look.
-Then it gets out of your way.
+A small Qt 6 app that opens at login: a dark card over the Kiln wallpaper with
+one main action and a few next steps. On the live USB the main action is
+**Install Kiln**; after installing, it is **Open Kiln Hub**. Then it gets out of
+your way.
 
 [MIT](LICENSE) · Qt 6 · QML · pre-alpha
 
-<img src="docs/welcome.png" width="640" alt="Kiln Welcome on an installed system: the Kiln logo, 'Welcome to Kiln Linux', and buttons for Software & modules, Check for updates, Kernels, Displays and Appearance">
+<img src="docs/welcome-live.png" width="720" alt="Kiln Welcome on the live USB: a dark card over a Mars landscape reading 'Welcome to Kiln', with next steps and an ember Install Kiln button">
 
 </div>
 
@@ -21,7 +22,8 @@ system, and only offers what makes sense there.
 
 | Button | Live USB | Installed | Opens |
 |---|:-:|:-:|---|
-| **Install Kiln** | ✓ | | the Calamares installer |
+| **Install Kiln** (main button) | ✓ | | the Calamares installer |
+| **Open Kiln Hub** (main button) | | ✓ | [Kiln Hub](https://github.com/kilnlinux/control-hub) |
 | **Software & modules** | ✓ | ✓ | [Kiln Hub](https://github.com/kilnlinux/control-hub), Apps page |
 | **Check for updates** | | ✓ | Kiln Hub, Updates page |
 | **Kernels** | | ✓ | Kiln Hub, Kernels page |
@@ -32,14 +34,16 @@ Every button opens a real tool; Kiln Welcome changes nothing on its own. The
 footer links to the Kiln website and the Arch Wiki.
 
 <details>
-<summary>On the live USB</summary>
+<summary>After installing</summary>
 
-<img src="docs/welcome-live.png" width="640" alt="Kiln Welcome on the live system, with 'Install Kiln' as the first button and a note that nothing is installed until you choose Install">
+<img src="docs/welcome.png" width="720" alt="Kiln Welcome on an installed system: 'Welcome home', next steps including updates and kernels, a Show at login checkbox and an Open Kiln Hub button">
 
 </details>
 
-These screenshots were rendered off-screen with Qt's default style. On Kiln the
-app uses Plasma's Breeze style and Kiln's Mars colours.
+The background is the system's default wallpaper (`/usr/share/kiln/background.png`,
+set up by Kiln's ISO build); without it the card sits on plain black. The title
+font is Sora from Kiln's login screen theme, with the system font as fallback.
+Screenshots were rendered off-screen.
 
 ## Show at login
 
