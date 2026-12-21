@@ -20,11 +20,11 @@ ApplicationWindow {
     // Instrument Sans ships in /usr/share/fonts/kiln; without it the default sans is used.
     font.family: "Instrument Sans"
 
-    // Kiln palette: Material 3 tones from the ember seed (Kiln-Linux scripts/palette.py).
+    // Kiln palette: Material 3 tones from the Kiln logo orange (Kiln-Linux scripts/palette.py).
     readonly property color text1: "#fff4ee"
     readonly property color text2: "#d6b8ac"
-    readonly property color primary: "#ffb08a"
-    readonly property color textOnPrimary: "#3d1407"
+    readonly property color primary: "#ffb599"
+    readonly property color textOnPrimary: "#5a1b00"
     readonly property color container: Qt.rgba(1, 0.63, 0.47, 0.22)       // tonal buttons
     readonly property color containerHover: Qt.rgba(1, 0.63, 0.47, 0.32)
     readonly property color textOnContainer: "#ffe2d4"
