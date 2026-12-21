@@ -4,46 +4,49 @@
 
 **The first window you see on [Kiln Linux](https://github.com/kilnlinux/Kiln-Linux).**
 
-A small Qt 6 app that opens at login: a dark card over the Kiln wallpaper with
-one main action and a few next steps. On the live USB the main action is
-**Install Kiln**; after installing, it is **Open Kiln Hub**. Then it gets out of
-your way.
+A short tour over a 3D Mars. Every slide turns the planet to a new landmark,
+from Valles Marineris to Olympus Mons, while it explains how Kiln works; the last
+slide sets up your screens and look. On the live USB the main button is
+**Install Kiln** and the tour is optional.
 
 [MIT](LICENSE) · Qt 6 · QML · pre-alpha
 
-<img src="docs/welcome-live.png" width="720" alt="Kiln Welcome on the live USB: a dark card over a Mars landscape reading 'Welcome to Kiln', with next steps and an ember Install Kiln button">
+<img src="docs/welcome.png" width="760" alt="Kiln Welcome: 'Welcome to Kiln' on the left; on the right a lit 3D Mars turned to Valles Marineris, with page dots and a Get started button">
 
 </div>
 
-## What it shows
+## The tour
 
-Kiln Welcome knows whether it is running from the live USB or from an installed
-system, and only offers what makes sense there.
+| Slide | Landmark | Button |
+|---|---|---|
+| Welcome to Kiln | Valles Marineris | Get started (Install Kiln on the live USB) |
+| Everything in one place | Tharsis Montes | Open [Kiln Hub](https://github.com/kilnlinux/control-hub) |
+| Whole features, one switch | Olympus Mons | Browse modules |
+| Updates on your terms | Jezero Crater | Check for updates (installed systems) |
+| Power when you want it | Gale Crater | |
+| Make it yours | Hellas Planitia | Displays, Appearance, Show at login; Done (Install Kiln on the live USB) |
 
-| Button | Live USB | Installed | Opens |
-|---|:-:|:-:|---|
-| **Install Kiln** (main button) | ✓ | | the Calamares installer |
-| **Open Kiln Hub** (main button) | | ✓ | [Kiln Hub](https://github.com/kilnlinux/control-hub) |
-| **Software & modules** | ✓ | ✓ | [Kiln Hub](https://github.com/kilnlinux/control-hub), Apps page |
-| **Check for updates** | | ✓ | Kiln Hub, Updates page |
-| **Kernels** | | ✓ | Kiln Hub, Kernels page |
-| **Displays** | ✓ | ✓ | Plasma's display settings |
-| **Appearance** | ✓ | ✓ | Plasma's global theme settings |
-
-Every button opens a real tool; Kiln Welcome changes nothing on its own. The
-footer links to the Kiln website and the Arch Wiki.
+Next/Back, the page dots, the arrow keys and Esc all work. Every button opens a
+real tool; Kiln Welcome changes nothing on its own.
 
 <details>
-<summary>After installing</summary>
+<summary>More slides</summary>
 
-<img src="docs/welcome.png" width="720" alt="Kiln Welcome on an installed system: 'Welcome home', next steps including updates and kernels, a Show at login checkbox and an Open Kiln Hub button">
+<img src="docs/slide-modules.png" width="760" alt="Slide 'Whole features, one switch' with the globe turned to Olympus Mons">
+<img src="docs/slide-setup.png" width="760" alt="Slide 'Make it yours' with Displays and Appearance rows, a Show this at login checkbox, and the globe over Hellas Planitia">
 
 </details>
 
-The background is the system's default wallpaper (`/usr/share/kiln/background.png`,
-set up by Kiln's ISO build); without it the card sits on plain black. The title
-font is Sora from Kiln's login screen theme, with the system font as fallback.
-Screenshots were rendered off-screen.
+### The globe
+
+`welcome/globe.frag` draws Mars as a lit sphere, pixel by pixel, from an
+equirectangular map, with a thin dusty atmosphere at the edge. A shader keeps
+the app small: Qt Quick 3D would be a 22 MB dependency for one sphere. The map
+(`welcome/mars.jpg`, 4096×2048) is the Viking MDIM 2.1 colour mosaic by
+NASA / JPL / USGS, which is in the public domain.
+
+The title font is Sora from Kiln's login screen theme, with the system font as
+fallback. Screenshots were rendered off-screen.
 
 ## Show at login
 
@@ -54,7 +57,7 @@ On the live USB it always opens.
 
 ## Requirements
 
-- Qt 6.5 or newer (`qt6-base`, `qt6-declarative`)
+- Qt 6.5 or newer (`qt6-base`, `qt6-declarative`; `qt6-shadertools` to build)
 - To be useful, the tools its buttons open: `kiln-hub`, `calamares` (live USB
   only), and Plasma's `kcmshell6` and `systemsettings`
 
@@ -73,7 +76,9 @@ sudo cmake --install build       # binary, menu entry, and /etc/xdg/autostart en
 ## Layout
 
 ```
-welcome/Main.qml   the interface
+welcome/Main.qml   the tour
+welcome/globe.frag the 3D Mars shader
+welcome/mars.jpg   the Mars map (public domain)
 welcome/main.cpp   starts the app
 common/runner.*    starts tools, detects the live system, handles "Show at login"
 data/              desktop entry (also used for autostart)
@@ -90,4 +95,5 @@ view has not been tested on a real install yet. Bugs and ideas go to the
 
 ## License
 
-[MIT](LICENSE). Kiln Welcome uses Qt, which keeps its own licence (LGPL).
+[MIT](LICENSE). Kiln Welcome uses Qt, which keeps its own licence (LGPL). The
+Mars map is public domain (NASA / JPL / USGS).
