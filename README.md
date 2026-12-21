@@ -45,8 +45,10 @@ the app small: Qt Quick 3D would be a 22 MB dependency for one sphere. The map
 (`welcome/mars.jpg`, 4096×2048) is the Viking MDIM 2.1 colour mosaic by
 NASA / JPL / USGS, which is in the public domain.
 
-The title font is Sora from Kiln's login screen theme, with the system font as
-fallback. Screenshots were rendered off-screen.
+The look follows the Kiln desktop (glass, minimal, Material 3): the text sits
+on a glass card that blurs the globe behind it, in Instrument Sans from
+`/usr/share/fonts/kiln` (the default sans if it is missing), with colours from
+Kiln's Material 3 palette. Screenshots were rendered on a headless compositor.
 
 ## Show at login
 

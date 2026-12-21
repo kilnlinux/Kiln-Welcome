@@ -1,8 +1,11 @@
 // Kiln Welcome: a short tour over a 3D Mars that turns to a new landmark on
 // every slide, then setup. Every button opens a real tool.
+// Look: the Kiln desktop's glass, minimal, Material 3 style (Kiln-Linux
+// DECISIONS.md): a glass card over the globe, sentence case, one typeface.
 // Map: NASA / JPL / USGS Viking MDIM 2.1 colour mosaic (public domain).
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -13,18 +16,22 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     title: "Welcome to Kiln Linux"
-    color: "#090807"
+    color: "#140b07"
+    // Instrument Sans ships in /usr/share/fonts/kiln; without it the default sans is used.
+    font.family: "Instrument Sans"
 
-    // Kiln palette (website: src/styles/global.css).
-    readonly property color bone: "#f5f0e9"
-    readonly property color muted: "#a79a91"
-    readonly property color ember: "#e76b36"
-    readonly property color amber: "#ff985f"
-    readonly property color line: Qt.rgba(245 / 255, 240 / 255, 233 / 255, 0.12)
-
-    // Sora ships with the login screen theme; without it the system font is used.
-    FontLoader { id: sora; source: "file:///usr/share/sddm/themes/kiln/fonts/sora.woff2" }
-    readonly property string display: sora.status === FontLoader.Ready ? sora.font.family : Qt.application.font.family
+    // Kiln palette: Material 3 tones from the ember seed (Kiln-Linux scripts/palette.py).
+    readonly property color text1: "#fff4ee"
+    readonly property color text2: "#d6b8ac"
+    readonly property color primary: "#ffb08a"
+    readonly property color textOnPrimary: "#3d1407"
+    readonly property color container: Qt.rgba(1, 0.63, 0.47, 0.22)       // tonal buttons
+    readonly property color containerHover: Qt.rgba(1, 0.63, 0.47, 0.32)
+    readonly property color textOnContainer: "#ffe2d4"
+    readonly property color cardFill: Qt.rgba(1, 0.94, 0.91, 0.07)        // rows inside the glass
+    readonly property color cardBorder: Qt.rgba(1, 0.86, 0.78, 0.07)
+    readonly property color outline: Qt.rgba(1, 0.82, 0.75, 0.22)
+    readonly property color glassBorder: Qt.rgba(1, 0.86, 0.78, 0.14)
 
     readonly property var install: ({ label: "Install Kiln", program: "sudo", args: ["-E", "calamares"] })
 
@@ -85,223 +92,280 @@ ApplicationWindow {
 
     Item { focus: true; Keys.onRightPressed: win.next(); Keys.onLeftPressed: win.go(win.index - 1); Keys.onEscapePressed: Qt.quit() }
 
-    // The planet: large, on the right, partly beyond the window edge.
-    Image { id: map; source: "mars.jpg"; mipmap: true; visible: false; asynchronous: true }
-    ShaderEffect {
-        id: globe
-        width: Math.min(win.height * 1.25, win.width * 0.9)
-        height: width
-        x: win.width - width * 0.70
-        y: (win.height - height) / 2 + win.height * 0.08
-        property variant map: map
-        property real centerLon: win.lon * Math.PI / 180
-        property real centerLat: win.lat * Math.PI / 180
-        fragmentShader: "globe.frag.qsb"
-        visible: map.status === Image.Ready
-        opacity: visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 900 } }
+    // Buttons. Filled: the main action. Tonal: actions on a slide. Outlined: Back.
+    component PillButton: Button {
+        id: b
+        property string kind: "tonal"   // filled | tonal | outlined
+        implicitHeight: 40
+        leftPadding: 20
+        rightPadding: 20
+        font.pixelSize: 14
+        font.weight: Font.DemiBold
+        contentItem: Label {
+            text: b.text
+            font: b.font
+            color: b.kind === "filled" ? win.textOnPrimary : b.kind === "tonal" ? win.textOnContainer : win.text1
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: height / 2
+            color: b.kind === "filled" ? (b.down ? Qt.darker(win.primary, 1.12) : b.hovered ? Qt.lighter(win.primary, 1.06) : win.primary)
+                 : b.kind === "tonal" ? (b.hovered || b.down ? win.containerHover : win.container)
+                 : (b.hovered ? win.cardFill : "transparent")
+            border { width: b.kind === "outlined" ? 1 : 0; color: win.outline }
+        }
     }
-    // Fade the planet into the dark side where the text sits.
+
+    // The scene behind the glass: a warm glow and the planet, large, on the right,
+    // partly beyond the window edge.
+    Item {
+        id: scene
+        anchors.fill: parent
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#1c110b" }
+                GradientStop { position: 1.0; color: "#0e0705" }
+            }
+        }
+        Image { id: map; source: "mars.jpg"; mipmap: true; visible: false; asynchronous: true }
+        ShaderEffect {
+            id: globe
+            width: Math.min(win.height * 1.25, win.width * 0.9)
+            height: width
+            x: win.width - width * 0.70
+            y: (win.height - height) / 2 + win.height * 0.08
+            property variant map: map
+            property real centerLon: win.lon * Math.PI / 180
+            property real centerLat: win.lat * Math.PI / 180
+            fragmentShader: "globe.frag.qsb"
+            visible: map.status === Image.Ready
+            opacity: visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 900 } }
+        }
+    }
+
+    // Glass: the scene blurred behind the card, cut to the card's shape.
+    Item {
+        id: cardMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        Rectangle { x: card.x; y: card.y; width: card.width; height: card.height; radius: card.radius }
+    }
+    MultiEffect {
+        anchors.fill: parent
+        source: scene
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 48
+        blur: 1.0
+        saturation: 0.4
+        maskEnabled: true
+        maskSource: cardMask
+    }
+
     Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Qt.rgba(0.035, 0.03, 0.027, 0.96) }
-            GradientStop { position: 0.42; color: Qt.rgba(0.035, 0.03, 0.027, 0.55) }
-            GradientStop { position: 0.7; color: "transparent" }
-        }
-    }
+        id: card
+        x: 24
+        y: 24
+        width: Math.min(480, win.width * 0.52)
+        height: win.height - 48
+        radius: 28
+        color: Qt.rgba(0.11, 0.055, 0.047, 0.42)
+        border { width: 1; color: win.glassBorder }
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 48
-        spacing: 0
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-            Image {
-                source: "file:///usr/share/icons/hicolor/scalable/apps/kiln.svg"
-                sourceSize: Qt.size(28, 28)
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-            }
-            Label { text: "KILN LINUX · MARS"; color: win.muted; font.family: "IBM Plex Mono"; font.pixelSize: 12; font.letterSpacing: 2 }
-            Item { Layout.fillWidth: true }
-            Button {
-                id: closeBtn
-                Accessible.name: "Close"
-                onClicked: Qt.quit()
-                contentItem: Label { text: "✕"; color: win.bone; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                background: Rectangle { implicitWidth: 32; implicitHeight: 32; radius: 16; color: closeBtn.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07) }
-            }
-        }
-
-        // Slide text: fades and slides in on every change.
         ColumnLayout {
-            id: text
-            Layout.maximumWidth: 420
-            Layout.topMargin: 40
+            anchors.fill: parent
+            anchors.margins: 32
             spacing: 0
-            opacity: 1
-            transform: Translate { id: shift }
-            Label {
-                text: win.slide.title
-                color: win.bone
-                font.family: win.display
-                font.pixelSize: 42
-                font.weight: Font.DemiBold
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
+
+            RowLayout {
+                spacing: 10
+                Image {
+                    source: "file:///usr/share/icons/hicolor/scalable/apps/kiln.svg"
+                    sourceSize: Qt.size(28, 28)
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                }
+                Label { text: "Kiln Linux"; color: win.text1; font.pixelSize: 15; font.weight: Font.DemiBold }
+                Label { text: "Mars"; color: win.text2; font.pixelSize: 13 }
             }
-            Label {
-                text: win.slide.body
-                color: win.muted
-                font.pixelSize: 15
-                lineHeight: 1.25
-                wrapMode: Text.Wrap
+
+            // Slide text: fades and slides in on every change.
+            ColumnLayout {
+                id: text
                 Layout.fillWidth: true
-                Layout.topMargin: 14
-            }
-            Label {
-                visible: !!win.slide.action
-                text: win.slide.action ? win.slide.action.label + "  →" : ""
-                color: act.containsMouse ? win.bone : win.amber
-                font.pixelSize: 14
-                font.weight: Font.Medium
-                Layout.topMargin: 18
-                MouseArea {
-                    id: act
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                Layout.topMargin: 40
+                spacing: 0
+                opacity: 1
+                transform: Translate { id: shift }
+                Label {
+                    text: win.slide.title
+                    color: win.text1
+                    font.pixelSize: 34
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                Label {
+                    text: win.slide.body
+                    color: win.text2
+                    font.pixelSize: 15
+                    lineHeight: 1.3
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                    Layout.topMargin: 14
+                }
+                PillButton {
+                    visible: !!win.slide.action
+                    text: win.slide.action ? win.slide.action.label : ""
+                    Layout.topMargin: 22
                     onClicked: win.start(win.slide.action.program, win.slide.action.args)
                 }
-            }
-            // Live system, first slide: the tour is optional.
-            Label {
-                visible: runner.live && win.index === 0
-                text: "Take the tour  →"
-                color: tour.containsMouse ? win.bone : win.amber
-                font.pixelSize: 14
-                font.weight: Font.Medium
-                Layout.topMargin: 18
-                MouseArea { id: tour; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.go(1) }
-            }
-            ColumnLayout {
-                visible: !!win.slide.setup
-                Layout.fillWidth: true
-                Layout.topMargin: 22
-                spacing: 0
-                Repeater {
-                    model: [
-                        { label: "Displays", detail: "Resolution, refresh rate, scaling", program: "kcmshell6", args: ["kcm_kscreen"] },
-                        { label: "Appearance", detail: "Light or dark, colours, fonts", program: "systemsettings", args: ["kcm_lookandfeel"] }
-                    ]
-                    delegate: ItemDelegate {
-                        id: row
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 56
-                        leftPadding: 0
-                        background: Rectangle {
-                            color: row.hovered ? Qt.rgba(1, 1, 1, 0.03) : "transparent"
-                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.line }
-                        }
-                        contentItem: RowLayout {
-                            ColumnLayout {
-                                spacing: 2
-                                Layout.fillWidth: true
-                                Label { text: row.modelData.label; color: win.bone; font.pixelSize: 15; font.weight: Font.Medium }
-                                Label { text: row.modelData.detail; color: win.muted; font.pixelSize: 13 }
-                            }
-                            Label { text: "→"; color: row.hovered ? win.amber : win.muted; font.pixelSize: 16 }
-                        }
-                        onClicked: win.start(modelData.program, modelData.args)
-                    }
+                // Live system, first slide: the tour is optional.
+                PillButton {
+                    visible: runner.live && win.index === 0
+                    text: "Take the tour"
+                    Layout.topMargin: 22
+                    onClicked: win.go(1)
                 }
-                CheckBox {
-                    id: atLogin
-                    visible: !runner.live
-                    checked: runner.autostart()
-                    onToggled: runner.setAutostart(checked)
-                    Layout.topMargin: 12
-                    leftPadding: 0
+                ColumnLayout {
+                    visible: !!win.slide.setup
+                    Layout.fillWidth: true
+                    Layout.topMargin: 22
                     spacing: 8
-                    indicator: Rectangle {
-                        x: atLogin.leftPadding
-                        y: (atLogin.height - height) / 2
-                        implicitWidth: 16
-                        implicitHeight: 16
-                        radius: 4
-                        color: atLogin.checked ? win.ember : "transparent"
-                        border.color: atLogin.checked ? win.ember : win.muted
-                        Label { anchors.centerIn: parent; text: "✓"; visible: atLogin.checked; color: "#160d08"; font.pixelSize: 11; font.bold: true }
+                    Repeater {
+                        model: [
+                            { label: "Displays", detail: "Resolution, refresh rate, scaling", program: "kcmshell6", args: ["kcm_kscreen"] },
+                            { label: "Appearance", detail: "Light or dark, colours, fonts", program: "systemsettings", args: ["kcm_lookandfeel"] }
+                        ]
+                        delegate: ItemDelegate {
+                            id: row
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 60
+                            leftPadding: 18
+                            rightPadding: 18
+                            background: Rectangle {
+                                radius: 20
+                                color: row.hovered ? Qt.rgba(1, 0.94, 0.91, 0.11) : win.cardFill
+                                border { width: 1; color: win.cardBorder }
+                            }
+                            contentItem: RowLayout {
+                                ColumnLayout {
+                                    spacing: 2
+                                    Layout.fillWidth: true
+                                    Label { text: row.modelData.label; color: win.text1; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                    Label { text: row.modelData.detail; color: win.text2; font.pixelSize: 12 }
+                                }
+                                Label { text: "›"; color: row.hovered ? win.primary : win.text2; font.pixelSize: 22 }
+                            }
+                            onClicked: win.start(modelData.program, modelData.args)
+                        }
                     }
-                    contentItem: Label { text: "Show this at login"; color: win.muted; font.pixelSize: 13; leftPadding: atLogin.indicator.width + atLogin.spacing; verticalAlignment: Text.AlignVCenter }
+                    CheckBox {
+                        id: atLogin
+                        visible: !runner.live
+                        checked: runner.autostart()
+                        onToggled: runner.setAutostart(checked)
+                        Layout.topMargin: 8
+                        leftPadding: 4
+                        spacing: 10
+                        indicator: Rectangle {
+                            x: atLogin.leftPadding
+                            y: (atLogin.height - height) / 2
+                            implicitWidth: 18
+                            implicitHeight: 18
+                            radius: 6
+                            color: atLogin.checked ? win.primary : "transparent"
+                            border { width: atLogin.checked ? 0 : 1.5; color: win.text2 }
+                            Label { anchors.centerIn: parent; text: "✓"; visible: atLogin.checked; color: win.textOnPrimary; font.pixelSize: 12; font.bold: true }
+                        }
+                        contentItem: Label { text: "Show this at login"; color: win.text2; font.pixelSize: 13; leftPadding: atLogin.indicator.width + atLogin.spacing; verticalAlignment: Text.AlignVCenter }
+                    }
+                }
+                Label { id: failed; color: win.primary; visible: text !== ""; Layout.topMargin: 12 }
+            }
+            SequentialAnimation {
+                id: textIn
+                NumberAnimation { target: text; property: "opacity"; to: 0; duration: 0 }
+                ParallelAnimation {
+                    NumberAnimation { target: text; property: "opacity"; to: 1; duration: 600; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: shift; property: "x"; from: 24; to: 0; duration: 600; easing.type: Easing.OutCubic }
                 }
             }
-            Label { id: failed; color: win.amber; visible: text !== ""; Layout.topMargin: 12 }
-        }
-        SequentialAnimation {
-            id: textIn
-            NumberAnimation { target: text; property: "opacity"; to: 0; duration: 0 }
-            ParallelAnimation {
-                NumberAnimation { target: text; property: "opacity"; to: 1; duration: 600; easing.type: Easing.OutCubic }
-                NumberAnimation { target: shift; property: "x"; from: 24; to: 0; duration: 600; easing.type: Easing.OutCubic }
+            Connections { target: win; function onIndexChanged() { textIn.restart() } }
+
+            Item { Layout.fillHeight: true }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                PillButton {
+                    kind: "outlined"
+                    text: "Back"
+                    visible: win.index > 0
+                    onClicked: win.go(win.index - 1)
+                }
+                Item { Layout.fillWidth: true }
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: win.slides.length
+                        delegate: Rectangle {
+                            required property int index
+                            width: index === win.index ? 22 : 8
+                            height: 8
+                            radius: 4
+                            color: index === win.index ? win.primary : Qt.rgba(1, 0.86, 0.78, 0.28)
+                            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.go(parent.index) }
+                        }
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                PillButton {
+                    id: mainButton
+                    kind: "filled"
+                    text: win.last ? (runner.live ? "Install Kiln" : "Done")
+                        : win.index === 0 ? (runner.live ? "Install Kiln" : "Get started") : "Next"
+                    onClicked: (runner.live && win.index === 0) ? win.start(win.install.program, win.install.args) : win.next()
+                }
             }
         }
-        Connections { target: win; function onIndexChanged() { textIn.restart() } }
+    }
 
-        Item { Layout.fillHeight: true }
+    // Close, top right over the planet.
+    Button {
+        id: closeBtn
+        anchors { top: parent.top; right: parent.right; margins: 24 }
+        Accessible.name: "Close"
+        onClicked: Qt.quit()
+        contentItem: Label { text: "✕"; color: win.text1; font.pixelSize: 13; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        background: Rectangle {
+            implicitWidth: 36; implicitHeight: 36; radius: 18
+            color: closeBtn.hovered ? Qt.rgba(0.11, 0.055, 0.047, 0.75) : Qt.rgba(0.11, 0.055, 0.047, 0.5)
+            border { width: 1; color: win.glassBorder }
+        }
+    }
 
-        // Where the globe is pointing.
+    // Where the globe is pointing: a chip, bottom right.
+    Rectangle {
+        anchors { right: parent.right; bottom: parent.bottom; margins: 24 }
+        width: placeLabel.implicitWidth + 28
+        height: 30
+        radius: 15
+        color: Qt.rgba(0.11, 0.055, 0.047, 0.5)
+        border { width: 1; color: win.outline }
         Label {
-            text: win.slide.place.toUpperCase() + "   " + Math.abs(win.slide.lat).toFixed(1) + "°" + (win.slide.lat >= 0 ? "N" : "S")
-                  + "  " + ((win.slide.lon + 360) % 360).toFixed(1) + "°E"
-            color: win.muted
-            font.family: "IBM Plex Mono"
-            font.pixelSize: 11
-            font.letterSpacing: 1.5
-            Layout.alignment: Qt.AlignRight
-            Layout.bottomMargin: 18
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 16
-            Button {
-                id: back
-                visible: win.index > 0
-                onClicked: win.go(win.index - 1)
-                contentItem: Label { text: "Back"; color: back.hovered ? win.bone : win.muted; font.pixelSize: 14; verticalAlignment: Text.AlignVCenter }
-                background: Item { implicitWidth: 56; implicitHeight: 42 }
-            }
-            Item { Layout.fillWidth: true }
-            Row {
-                spacing: 6
-                Repeater {
-                    model: win.slides.length
-                    delegate: Rectangle {
-                        required property int index
-                        width: index === win.index ? 22 : 7
-                        height: 7
-                        radius: 3.5
-                        color: index === win.index ? win.bone : Qt.rgba(1, 1, 1, 0.28)
-                        Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.go(parent.index) }
-                    }
-                }
-            }
-            Item { Layout.fillWidth: true }
-            Button {
-                id: primary
-                text: win.last ? (runner.live ? "Install Kiln" : "Done")
-                    : win.index === 0 ? (runner.live ? "Install Kiln" : "Get started") : "Next"
-                onClicked: (runner.live && win.index === 0) ? win.start(win.install.program, win.install.args) : win.next()
-                contentItem: Label { text: primary.text; color: "#160d08"; font.pixelSize: 14; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                background: Rectangle { implicitWidth: 140; implicitHeight: 42; radius: 8; color: primary.down ? Qt.darker(win.ember, 1.15) : primary.hovered ? win.amber : win.ember }
-            }
+            id: placeLabel
+            anchors.centerIn: parent
+            text: win.slide.place + " · " + Math.abs(win.slide.lat).toFixed(1) + "° " + (win.slide.lat >= 0 ? "N" : "S")
+                  + ", " + ((win.slide.lon + 360) % 360).toFixed(1) + "° E"
+            color: win.text2
+            font.pixelSize: 12
         }
     }
 }
