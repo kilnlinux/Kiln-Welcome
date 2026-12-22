@@ -90,7 +90,17 @@ ApplicationWindow {
     Behavior on lon { NumberAnimation { duration: 1600; easing.type: Easing.InOutCubic } }
     Behavior on lat { NumberAnimation { duration: 1600; easing.type: Easing.InOutCubic } }
 
-    Item { focus: true; Keys.onRightPressed: win.next(); Keys.onLeftPressed: win.go(win.index - 1); Keys.onEscapePressed: Qt.quit() }
+    Shortcut { sequence: "Right"; onActivated: win.go(win.index + 1) }
+    Shortcut { sequence: "Left"; onActivated: win.go(win.index - 1) }
+    Shortcut { sequence: "Escape"; onActivated: Qt.quit() }
+
+    component FocusRing: Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: parent.radius + 3
+        color: "transparent"
+        border { width: 2; color: win.primary }
+    }
 
     // Buttons. Filled: the main action. Tonal: actions on a slide. Outlined: Back.
     component PillButton: Button {
@@ -114,6 +124,7 @@ ApplicationWindow {
                  : b.kind === "tonal" ? (b.hovered || b.down ? win.containerHover : win.container)
                  : (b.hovered ? win.cardFill : "transparent")
             border { width: b.kind === "outlined" ? 1 : 0; color: win.outline }
+            FocusRing { visible: b.visualFocus }
         }
     }
 
@@ -252,6 +263,7 @@ ApplicationWindow {
                                 radius: 20
                                 color: row.hovered ? Qt.rgba(1, 0.94, 0.91, 0.11) : win.cardFill
                                 border { width: 1; color: win.cardBorder }
+                                FocusRing { visible: row.visualFocus }
                             }
                             contentItem: RowLayout {
                                 ColumnLayout {
@@ -281,6 +293,7 @@ ApplicationWindow {
                             radius: 6
                             color: atLogin.checked ? win.primary : "transparent"
                             border { width: atLogin.checked ? 0 : 1.5; color: win.text2 }
+                            FocusRing { visible: atLogin.visualFocus }
                             Label { anchors.centerIn: parent; text: "✓"; visible: atLogin.checked; color: win.textOnPrimary; font.pixelSize: 12; font.bold: true }
                         }
                         contentItem: Label { text: "Show this at login"; color: win.text2; font.pixelSize: 13; leftPadding: atLogin.indicator.width + atLogin.spacing; verticalAlignment: Text.AlignVCenter }
@@ -321,7 +334,7 @@ ApplicationWindow {
                             radius: 4
                             color: index === win.index ? win.primary : Qt.rgba(1, 0.86, 0.78, 0.28)
                             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                            MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: win.go(parent.index) }
+                            MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: win.go(parent.index) }
                         }
                     }
                 }
@@ -348,6 +361,7 @@ ApplicationWindow {
             implicitWidth: 36; implicitHeight: 36; radius: 18
             color: closeBtn.hovered ? Qt.rgba(0.11, 0.055, 0.047, 0.75) : Qt.rgba(0.11, 0.055, 0.047, 0.5)
             border { width: 1; color: win.glassBorder }
+            FocusRing { visible: closeBtn.visualFocus }
         }
     }
 
