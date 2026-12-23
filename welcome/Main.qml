@@ -23,8 +23,8 @@ ApplicationWindow {
     readonly property color line: Qt.rgba(245 / 255, 240 / 255, 233 / 255, 0.12)
 
     // Sora ships with the login screen theme; without it the system font is used.
-    FontLoader { id: sora; source: "file:///usr/share/sddm/themes/kiln/fonts/sora.woff2" }
-    readonly property string display: sora.status === FontLoader.Ready ? sora.font.family : Qt.application.font.family
+    // Installed to /usr/share/fonts/kiln by install-theme.sh; fontconfig falls back if missing.
+    readonly property string display: "Sora"
 
     readonly property var install: ({ label: "Install Kiln", program: "sudo", args: ["-E", "calamares"] })
 
